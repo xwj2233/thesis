@@ -1,0 +1,22 @@
+# Local tools and downloaded binaries
+.tools/
+
+# Frontend dependencies and build outputs
+property-ui/node_modules/
+property-ui/dist/
+property-ui/.vite/
+
+# Backend build outputs
+property-server/target/
+
+# Temporary reports and lock files
+~$*
+*.tmp
+
+# Sensitive local files
+账号密码.txt
+
+# Common editor/system files
+.DS_Store
+Thumbs.db
+
