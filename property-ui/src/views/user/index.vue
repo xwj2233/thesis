@@ -1,43 +1,56 @@
-﻿<template>
-  <div class="user-container">
-    <el-card class="search-card" shadow="never">
-      <el-form :model="searchForm" inline>
+<template>
+  <div class="user-page page-shell">
+    <section class="page-heading">
+      <div>
+        <div class="page-heading__title">用户资料管理</div>
+        <p class="page-heading__subtitle">
+          统一维护管理员、物业人员和业主的账号资料，并结合楼栋归属展示用户结构。
+        </p>
+      </div>
+      <div class="user-page__heading-actions">
+        <span class="status-pill status-pill--primary">当前用户 {{ pagination.total }}</span>
+        <el-button plain @click="fetchData">
+          <el-icon><RefreshRight /></el-icon>
+          刷新
+        </el-button>
+        <el-button type="primary" @click="handleAdd">
+          <el-icon><Plus /></el-icon>
+          新增用户
+        </el-button>
+      </div>
+    </section>
+
+    <section class="metric-grid">
+      <article v-for="card in summaryCards" :key="card.label" class="metric-card">
+        <span class="metric-card__eyebrow">{{ card.label }}</span>
+        <div class="metric-card__value">{{ card.value }}</div>
+        <p class="metric-card__hint">{{ card.hint }}</p>
+      </article>
+    </section>
+
+    <article class="soft-card user-page__card">
+      <div class="soft-card__header">
+        <div>
+          <div class="soft-card__title">用户筛选</div>
+          <div class="soft-card__caption">按用户名、手机号、状态和楼栋过滤用户记录</div>
+        </div>
+      </div>
+
+      <el-form :model="searchForm" inline class="user-page__search-form">
         <el-form-item label="用户名">
-          <el-input
-            v-model="searchForm.username"
-            placeholder="请输入用户名"
-            clearable
-            style="width: 200px"
-            @keyup.enter="handleSearch"
-          />
+          <el-input v-model="searchForm.username" placeholder="请输入用户名" clearable @keyup.enter="handleSearch" />
         </el-form-item>
         <el-form-item label="手机号">
-          <el-input
-            v-model="searchForm.phone"
-            placeholder="请输入手机号"
-            clearable
-            style="width: 200px"
-            @keyup.enter="handleSearch"
-          />
+          <el-input v-model="searchForm.phone" placeholder="请输入手机号" clearable @keyup.enter="handleSearch" />
         </el-form-item>
         <el-form-item label="状态">
-          <el-select
-            v-model="searchForm.status"
-            placeholder="请选择状态"
-            clearable
-            style="width: 150px"
-          >
+          <el-select v-model="searchForm.status" placeholder="请选择状态" clearable style="width: 150px">
             <el-option label="正常" :value="1" />
             <el-option label="禁用" :value="0" />
           </el-select>
         </el-form-item>
         <el-form-item label="楼栋">
-          <el-select
-            v-model="searchForm.buildingId"
-            placeholder="请选择楼栋"
-            clearable
-            style="width: 150px"
-          >
+          <el-select v-model="searchForm.buildingId" placeholder="请选择楼栋" clearable style="width: 180px">
             <el-option
               v-for="item in buildingList"
               :key="item.id"
@@ -47,37 +60,42 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :icon="Search" @click="handleSearch">搜索</el-button>
-          <el-button :icon="Refresh" @click="handleReset">重置</el-button>
+          <el-button type="primary" @click="handleSearch">
+            <el-icon><Search /></el-icon>
+            查询
+          </el-button>
+          <el-button @click="handleReset">
+            <el-icon><RefreshRight /></el-icon>
+            重置
+          </el-button>
         </el-form-item>
       </el-form>
-    </el-card>
+    </article>
 
-    <el-card class="table-card" shadow="never">
-      <template #header>
-        <div class="card-header">
-          <span class="card-title">用户列表</span>
-          <el-button type="primary" :icon="Plus" @click="handleAdd">新增用户</el-button>
+    <article class="soft-card user-page__card">
+      <div class="soft-card__header">
+        <div>
+          <div class="soft-card__title">用户列表</div>
+          <div class="soft-card__caption">展示角色、状态和楼栋归属，便于用户资料集中维护</div>
         </div>
-      </template>
+      </div>
 
-      <el-table v-loading="loading" :data="tableData" border stripe style="width: 100%">
-        <el-table-column prop="id" label="ID" width="80" align="center" />
-        <el-table-column prop="username" label="用户名" min-width="120" />
-        <el-table-column label="所属楼栋" min-width="100">
+      <el-table v-loading="loading" :data="tableData" stripe style="width: 100%">
+        <el-table-column prop="username" label="用户名" min-width="130" />
+        <el-table-column label="所属楼栋" min-width="120">
           <template #default="{ row }">
             <span>{{ getBuildingName(row.id) || '-' }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="realName" label="真实姓名" min-width="120" />
         <el-table-column prop="phone" label="手机号" min-width="130" />
-        <el-table-column prop="email" label="邮箱" min-width="180" />
+        <el-table-column prop="email" label="邮箱" min-width="180" show-overflow-tooltip />
         <el-table-column prop="gender" label="性别" width="80" align="center">
           <template #default="{ row }">
             <span>{{ row.gender === 1 ? '男' : row.gender === 2 ? '女' : '-' }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="roleId" label="角色" width="100" align="center">
+        <el-table-column prop="roleId" label="角色" width="110" align="center">
           <template #default="{ row }">
             <el-tag :type="getRoleTagType(row.roleId)">{{ getRoleName(row.roleId) }}</el-tag>
           </template>
@@ -92,13 +110,13 @@
         <el-table-column prop="createTime" label="创建时间" min-width="170" />
         <el-table-column label="操作" width="180" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" link :icon="Edit" @click="handleEdit(row)">编辑</el-button>
-            <el-button type="danger" link :icon="Delete" @click="handleDelete(row)">删除</el-button>
+            <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
+            <el-button type="danger" link @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="pagination-wrapper">
+      <div class="user-page__pagination">
         <el-pagination
           v-model:current-page="pagination.page"
           v-model:page-size="pagination.pageSize"
@@ -110,36 +128,21 @@
           @current-change="handleCurrentChange"
         />
       </div>
-    </el-card>
+    </article>
 
     <el-dialog
       v-model="dialogVisible"
       :title="dialogType === 'add' ? '新增用户' : '编辑用户'"
-      width="550px"
+      width="560px"
       :close-on-click-modal="false"
       @closed="handleDialogClosed"
     >
-      <el-form
-        ref="userFormRef"
-        :model="userForm"
-        :rules="userFormRules"
-        label-width="90px"
-        style="padding: 0 20px"
-      >
+      <el-form ref="userFormRef" :model="userForm" :rules="userFormRules" label-width="90px">
         <el-form-item label="用户名" prop="username">
-          <el-input
-            v-model="userForm.username"
-            placeholder="请输入用户名"
-            :disabled="dialogType === 'edit'"
-          />
+          <el-input v-model="userForm.username" placeholder="请输入用户名" :disabled="dialogType === 'edit'" />
         </el-form-item>
         <el-form-item v-if="dialogType === 'add'" label="密码" prop="password">
-          <el-input
-            v-model="userForm.password"
-            type="password"
-            placeholder="请输入密码"
-            show-password
-          />
+          <el-input v-model="userForm.password" type="password" placeholder="请输入密码" show-password />
         </el-form-item>
         <el-form-item label="真实姓名" prop="realName">
           <el-input v-model="userForm.realName" placeholder="请输入真实姓名" />
@@ -179,11 +182,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, Edit, Delete } from '@element-plus/icons-vue'
-import { getUserList, createUser, updateUser, deleteUser } from '@/api/user'
+import { Plus, RefreshRight, Search } from '@element-plus/icons-vue'
 import { getAllBuildings, getHouseList } from '@/api/house'
+import { createUser, deleteUser, getUserList, updateUser } from '@/api/user'
 
 const searchForm = reactive({
   username: '',
@@ -220,14 +223,14 @@ const userForm = reactive({
   status: 1
 })
 
-const userFormRules = reactive({
+const userFormRules = {
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 2, max: 20, message: '用户名长度应为2到20个字符', trigger: 'blur' }
+    { min: 2, max: 20, message: '用户名长度应为 2 到 20 个字符', trigger: 'blur' }
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, max: 20, message: '密码长度应为6到20个字符', trigger: 'blur' }
+    { min: 6, max: 20, message: '密码长度应为 6 到 20 个字符', trigger: 'blur' }
   ],
   realName: [{ required: true, message: '请输入真实姓名', trigger: 'blur' }],
   phone: [
@@ -238,23 +241,29 @@ const userFormRules = reactive({
   gender: [{ required: true, message: '请选择性别', trigger: 'change' }],
   roleId: [{ required: true, message: '请选择角色', trigger: 'change' }],
   status: [{ required: true, message: '请选择状态', trigger: 'change' }]
+}
+
+const summaryCards = computed(() => {
+  const adminCount = tableData.value.filter((item) => item.roleId === 1).length
+  const staffCount = tableData.value.filter((item) => item.roleId === 2).length
+  const ownerCount = tableData.value.filter((item) => item.roleId === 3).length
+  const activeCount = tableData.value.filter((item) => item.status === 1).length
+  return [
+    { label: '用户总数', value: pagination.total, hint: '系统当前可维护的用户总量' },
+    { label: '管理员', value: adminCount, hint: '当前页中的管理员数量' },
+    { label: '物业人员', value: staffCount, hint: '当前页中的物业人员数量' },
+    { label: '业主', value: ownerCount, hint: '当前页中的业主数量' },
+    { label: '正常账号', value: activeCount, hint: '当前页中状态正常的账号数量' }
+  ]
 })
 
 const getRoleName = (roleId) => {
-  const roleMap = {
-    1: '管理员',
-    2: '物业人员',
-    3: '业主'
-  }
+  const roleMap = { 1: '管理员', 2: '物业人员', 3: '业主' }
   return roleMap[roleId] || '-'
 }
 
 const getRoleTagType = (roleId) => {
-  const typeMap = {
-    1: 'danger',
-    2: 'warning',
-    3: 'info'
-  }
+  const typeMap = { 1: 'danger', 2: 'warning', 3: 'info' }
   return typeMap[roleId] || 'info'
 }
 
@@ -265,7 +274,7 @@ const fetchBuildings = async () => {
       buildingList.value = res.data || []
     }
   } catch (error) {
-    console.error('获取楼栋列表失败', error)
+    ElMessage.error('获取楼栋列表失败')
   }
 }
 
@@ -276,14 +285,10 @@ const buildUserBuildingMapping = async (userIds) => {
     userBuildingMap.value = {}
     return
   }
-
   try {
     const res = await getHouseList({ pageNum: 1, pageSize: 1000 })
-    if (res.code !== 200) {
-      return
-    }
-
-    const houses = res.data.records || res.data.list || []
+    if (res.code !== 200) return
+    const houses = res.data?.records || res.data?.list || []
     const map = {}
     houses.forEach((house) => {
       if (house.ownerId && userIds.includes(house.ownerId)) {
@@ -295,7 +300,7 @@ const buildUserBuildingMapping = async (userIds) => {
     })
     userBuildingMap.value = map
   } catch (error) {
-    console.error('构建用户楼栋映射失败', error)
+    userBuildingMap.value = {}
   }
 }
 
@@ -307,7 +312,6 @@ const fetchData = async () => {
       pageSize: pagination.pageSize,
       ...searchForm
     }
-
     Object.keys(params).forEach((key) => {
       if (params[key] === '' || params[key] === null || params[key] === undefined) {
         delete params[key]
@@ -319,9 +323,8 @@ const fetchData = async () => {
       ElMessage.error(res.message || '获取数据失败')
       return
     }
-
-    tableData.value = res.data.records || res.data.list || []
-    pagination.total = res.data.total || 0
+    tableData.value = res.data?.records || res.data?.list || []
+    pagination.total = Number(res.data?.total || 0)
     await buildUserBuildingMapping(tableData.value.map((item) => item.id))
   } catch (error) {
     ElMessage.error(error.message || '获取数据失败')
@@ -390,7 +393,7 @@ const handleEdit = (row) => {
 }
 
 const handleDelete = (row) => {
-  ElMessageBox.confirm(`确定要删除用户“${row.username}”吗？`, '提示', {
+  ElMessageBox.confirm(`确定要删除用户“${row.username}”吗？`, '删除确认', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
@@ -412,15 +415,9 @@ const handleDelete = (row) => {
 }
 
 const handleSubmit = async () => {
-  if (!userFormRef.value) {
-    return
-  }
-
+  if (!userFormRef.value) return
   await userFormRef.value.validate(async (valid) => {
-    if (!valid) {
-      return
-    }
-
+    if (!valid) return
     submitLoading.value = true
     try {
       const data = { ...userForm }
@@ -431,7 +428,6 @@ const handleSubmit = async () => {
         delete data.password
         res = await updateUser(userForm.id, data)
       }
-
       if (res.code === 200) {
         ElMessage.success(dialogType.value === 'add' ? '新增成功' : '编辑成功')
         dialogVisible.value = false
@@ -448,9 +444,7 @@ const handleSubmit = async () => {
 }
 
 const handleDialogClosed = () => {
-  if (userFormRef.value) {
-    userFormRef.value.resetFields()
-  }
+  userFormRef.value?.resetFields()
   resetForm()
 }
 
@@ -461,42 +455,43 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.user-container {
-  padding: 20px;
+.user-page {
+  gap: 22px;
 }
 
-.search-card {
-  margin-bottom: 20px;
-}
-
-.search-card :deep(.el-card__body) {
-  padding-bottom: 2px;
-}
-
-.table-card :deep(.el-card__header) {
-  padding: 12px 20px;
-  border-bottom: 1px solid #ebeef5;
-}
-
-.card-header {
+.user-page__heading-actions {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   align-items: center;
 }
 
-.card-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #303133;
+.user-page__card {
+  padding: 22px;
 }
 
-.pagination-wrapper {
+.user-page__search-form {
+  margin-top: 4px;
+}
+
+.user-page__card :deep(.el-table th.el-table__cell) {
+  background: #f6f9fb;
+}
+
+.user-page__pagination {
   display: flex;
   justify-content: flex-end;
-  margin-top: 20px;
+  margin-top: 18px;
 }
 
-:deep(.el-table th) {
-  background-color: #f5f7fa;
+@media (max-width: 768px) {
+  .user-page__heading-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .user-page__pagination {
+    justify-content: center;
+  }
 }
 </style>

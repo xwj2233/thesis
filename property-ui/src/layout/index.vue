@@ -1,17 +1,21 @@
 <template>
-  <el-container style="height: 100vh">
-    <el-aside :width="isCollapse ? '64px' : '220px'" class="aside-container">
-      <Sidebar :isCollapse="isCollapse" />
-    </el-aside>
-    <el-container>
-      <el-header class="header-container">
-        <Header @toggleCollapse="isCollapse = !isCollapse" />
-      </el-header>
-      <el-main class="main-container">
-        <router-view />
-      </el-main>
+  <div class="app-shell">
+    <el-container class="app-shell__container">
+      <el-aside :width="isCollapse ? '86px' : '256px'" class="app-shell__aside">
+        <Sidebar :isCollapse="isCollapse" />
+      </el-aside>
+      <el-container class="app-shell__content">
+        <el-header class="app-shell__header">
+          <Header :collapsed="isCollapse" @toggleCollapse="isCollapse = !isCollapse" />
+        </el-header>
+        <el-main class="app-shell__main">
+          <div class="app-shell__page">
+            <router-view />
+          </div>
+        </el-main>
+      </el-container>
     </el-container>
-  </el-container>
+  </div>
 </template>
 
 <script setup>
@@ -23,23 +27,61 @@ const isCollapse = ref(false)
 </script>
 
 <style scoped>
-.aside-container {
-  background-color: #304156;
-  transition: width 0.3s;
+.app-shell {
+  min-height: 100vh;
+  padding: 16px;
+}
+
+.app-shell__container {
+  min-height: calc(100vh - 32px);
+  border-radius: 28px;
   overflow: hidden;
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 22px 45px rgba(20, 33, 61, 0.12);
 }
-.header-container {
-  background: #fff;
-  border-bottom: 1px solid #e6e6e6;
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  height: 60px;
-  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+
+.app-shell__aside {
+  background: linear-gradient(180deg, #12344d 0%, #0f4c5c 100%);
+  transition: width 0.28s ease;
 }
-.main-container {
-  background: #f0f2f5;
+
+.app-shell__content {
+  background: transparent;
+}
+
+.app-shell__header {
+  height: 88px;
+  padding: 16px 20px 0;
+  background: transparent;
+}
+
+.app-shell__main {
   padding: 20px;
-  overflow-y: auto;
+  background: transparent;
+}
+
+.app-shell__page {
+  min-height: calc(100vh - 156px);
+}
+
+@media (max-width: 992px) {
+  .app-shell {
+    padding: 10px;
+  }
+
+  .app-shell__container {
+    min-height: calc(100vh - 20px);
+    border-radius: 22px;
+  }
+
+  .app-shell__header {
+    height: auto;
+    padding: 12px 12px 0;
+  }
+
+  .app-shell__main {
+    padding: 12px;
+  }
 }
 </style>

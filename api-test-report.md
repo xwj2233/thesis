@@ -1,6 +1,6 @@
 ﻿# API Test Report
 
-- Test time: 2026-04-17 16:31:45
+- Test time: 2026-04-22 14:47:15
 - Base URL: http://127.0.0.1:8011/api
 - Pass count: 94
 - Fail count: 0
@@ -13,7 +13,7 @@
 | Auth-Register | PASS | code=200 |
 | Auth-RegisteredUserLogin | PASS | code=200 |
 | Auth-Info | PASS | code=200 |
-| Auth-Info-Assert | PASS | reg20260417163143 |
+| Auth-Info-Assert | PASS | reg20260422144711 |
 | Auth-ChangePassword | PASS | code=200 |
 | Auth-LoginAfterPasswordChange | PASS | code=200 |
 | Building-List | PASS | code=200 |
@@ -65,7 +65,7 @@
 | Fee-Pay | PASS | code=200 |
 | Fee-MyBills | PASS | code=200 |
 | Fee-Arrears | PASS | code=200 |
-| Fee-Export | PASS | 4207 |
+| Fee-Export | PASS | 4374 |
 | Parking-List | PASS | code=200 |
 | Parking-Create-RentFlow | PASS | code=200 |
 | Parking-GetById | PASS | code=200 |

@@ -1,57 +1,286 @@
-/* Global Styles */
+:root {
+  --primary-700: #0f4c5c;
+  --primary-600: #16697a;
+  --primary-500: #1d7a8c;
+  --primary-100: #d9eef2;
+  --accent-500: #f4a261;
+  --accent-100: #fde6d2;
+  --success-500: #2a9d8f;
+  --success-100: #dbf3ef;
+  --warning-500: #e9a03b;
+  --warning-100: #fff0d8;
+  --danger-500: #d66761;
+  --danger-100: #fae0dd;
+  --ink-900: #14213d;
+  --ink-700: #30435c;
+  --ink-500: #5d728c;
+  --ink-300: #9cb0c3;
+  --border-subtle: #dde6ee;
+  --surface-page: #edf3f7;
+  --surface-panel: #ffffff;
+  --surface-muted: #f6f9fb;
+  --shadow-soft: 0 14px 30px rgba(20, 33, 61, 0.08);
+  --shadow-card: 0 10px 24px rgba(18, 52, 77, 0.08);
+  --radius-xl: 28px;
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+}
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-html, body, #app {
-  height: 100%;
-  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
-  color: #333;
-  background-color: #f0f2f5;
+html,
+body,
+#app {
+  min-height: 100%;
+  font-family: "Source Han Sans SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink-900);
+  background:
+    radial-gradient(circle at top left, rgba(29, 122, 140, 0.08), transparent 28%),
+    radial-gradient(circle at top right, rgba(244, 162, 97, 0.12), transparent 22%),
+    linear-gradient(180deg, #f7fafc 0%, var(--surface-page) 100%);
 }
 
-/* Scrollbar */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #dcdfe6;
-  border-radius: 3px;
+  background: rgba(93, 114, 140, 0.35);
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #c0c4cc;
+  background: rgba(93, 114, 140, 0.55);
 }
 
-/* Page container */
 .page-container {
-  padding: 20px;
-}
-
-/* Search bar */
-.search-bar {
-  margin-bottom: 16px;
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-direction: column;
+  gap: 20px;
 }
 
-/* Table toolbar */
-.table-toolbar {
+.page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 28px;
+  background: linear-gradient(135deg, rgba(15, 76, 92, 0.96), rgba(29, 122, 140, 0.9));
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-soft);
+  color: #fff;
+}
+
+.page-heading__title {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.page-heading__subtitle {
+  margin-top: 8px;
+  max-width: 720px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.metric-card {
+  position: relative;
+  overflow: hidden;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+  border: 1px solid rgba(221, 230, 238, 0.92);
+  box-shadow: var(--shadow-card);
+}
+
+.metric-card::after {
+  content: "";
+  position: absolute;
+  inset: auto -24px -24px auto;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(29, 122, 140, 0.08);
+}
+
+.metric-card__eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-500);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.metric-card__value {
+  margin-top: 12px;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.metric-card__hint {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-500);
+}
+
+.soft-card {
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+  border: 1px solid rgba(221, 230, 238, 0.92);
+  box-shadow: var(--shadow-card);
+}
+
+.soft-card__header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
-/* Pagination */
-.pagination-wrapper {
+.soft-card__title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.soft-card__caption {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-500);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status-pill--primary {
+  color: var(--primary-600);
+  background: var(--primary-100);
+}
+
+.status-pill--success {
+  color: var(--success-500);
+  background: var(--success-100);
+}
+
+.status-pill--warning {
+  color: var(--warning-500);
+  background: var(--warning-100);
+}
+
+.status-pill--danger {
+  color: var(--danger-500);
+  background: var(--danger-100);
+}
+
+.compact-list {
   display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.compact-list__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.compact-list__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.compact-list__meta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink-500);
+}
+
+.empty-panel {
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--ink-500);
+  font-size: 14px;
+}
+
+.el-card {
+  border: 1px solid rgba(221, 230, 238, 0.92) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+
+.el-card__header {
+  border-bottom: 1px solid rgba(221, 230, 238, 0.92);
+}
+
+.el-button--primary {
+  --el-button-bg-color: var(--primary-500);
+  --el-button-border-color: var(--primary-500);
+  --el-button-hover-bg-color: var(--primary-600);
+  --el-button-hover-border-color: var(--primary-600);
+  --el-button-active-bg-color: var(--primary-700);
+  --el-button-active-border-color: var(--primary-700);
+}
+
+.el-tag {
+  border-radius: 999px;
+}
+
+.el-empty {
+  padding: 8px 0;
+}
+
+@media (max-width: 768px) {
+  .page-heading {
+    padding: 20px;
+    border-radius: 24px;
+  }
+
+  .page-heading__title {
+    font-size: 24px;
+  }
+
+  .metric-card__value {
+    font-size: 24px;
+  }
 }

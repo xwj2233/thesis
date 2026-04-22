@@ -6,7 +6,7 @@ const routes = [
     path: '/home',
     name: 'Home',
     component: () => import('@/views/home/index.vue'),
-    meta: { title: 'XX小区', public: true }
+    meta: { title: '社区门户', public: true }
   },
   {
     path: '/login',
@@ -20,7 +20,7 @@ const routes = [
         path: 'dashboard',
         name: 'Dashboard',
         component: () => import('@/views/dashboard/index.vue'),
-        meta: { title: '首页' }
+        meta: { title: '工作台' }
       },
       {
         path: 'user',
@@ -45,6 +45,12 @@ const routes = [
         name: 'Notice',
         component: () => import('@/views/notice/index.vue'),
         meta: { title: '公告管理' }
+      },
+      {
+        path: 'message',
+        name: 'Message',
+        component: () => import('@/views/message/index.vue'),
+        meta: { title: '消息中心' }
       },
       {
         path: 'repair',
@@ -81,6 +87,12 @@ const routes = [
         name: 'Statistics',
         component: () => import('@/views/statistics/index.vue'),
         meta: { title: '数据统计', roles: [1, 2] }
+      },
+      {
+        path: 'operations',
+        name: 'Operations',
+        component: () => import('@/views/operations/index.vue'),
+        meta: { title: '运营日志', roles: [1, 2] }
       }
     ]
   }
@@ -91,38 +103,32 @@ const router = createRouter({
   routes
 })
 
-// Navigation guard - public access + login check + role check
 router.beforeEach(async (to, from, next) => {
   document.title = to.meta.title ? `${to.meta.title} - 小区物业管理系统` : '小区物业管理系统'
   const token = localStorage.getItem('token')
 
-  // 公共页面直接放行
   if (to.meta.public) {
     next()
     return
   }
 
-  // 未登录用户跳转到公共首页
   if (!token) {
     next('/home')
     return
   }
 
-  // 根路径重定向到 dashboard
   if (to.path === '/') {
     next('/dashboard')
     return
   }
 
-  // 角色守卫：检查路由是否需要特定角色
   if (to.meta.roles) {
     const userStore = useUserStore()
 
-    // 刷新场景下 userInfo 可能尚未加载
     if (!userStore.userInfo) {
       try {
         await userStore.fetchUserInfo()
-      } catch (e) {
+      } catch (error) {
         next('/home')
         return
       }

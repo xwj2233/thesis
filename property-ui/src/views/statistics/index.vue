@@ -1,522 +1,891 @@
 <template>
-  <div class="statistics-container">
-    <el-card shadow="never">
-      <el-tabs v-model="activeTab" @tab-change="handleTabChange">
-        <!-- 入住统计 -->
-        <el-tab-pane label="入住统计" name="occupancy">
-          <div class="tab-content">
-            <el-row :gutter="20">
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>各楼栋入住率</span>
-                  </template>
-                  <BarChart 
-                    title="" 
-                    :xData="occupancyStats.buildingNames" 
-                    :seriesData="occupancyStats.occupancyRates" 
-                    color="#409EFF"
-                  />
-                </el-card>
-              </el-col>
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>房屋状态分布</span>
-                  </template>
-                  <PieChart 
-                    title="" 
-                    :data="occupancyStats.statusData" 
-                  />
-                </el-card>
-              </el-col>
-            </el-row>
-            <el-row :gutter="20" style="margin-top: 20px;">
-              <el-col :span="24">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>月度入住率变化趋势</span>
-                  </template>
-                  <LineChart 
-                    title="" 
-                    :xData="occupancyStats.months" 
-                    :seriesData="occupancyStats.monthlyRates" 
-                    color="#67C23A"
-                  />
-                </el-card>
-              </el-col>
-            </el-row>
-          </div>
-        </el-tab-pane>
+  <div class="statistics-page page-shell" v-loading="loading">
+    <section class="page-heading">
+      <div>
+        <div class="page-heading__title">统计分析驾驶舱</div>
+        <p class="page-heading__subtitle">
+          围绕入住、工单、收费和车位数据建立统一分析视图，去掉静态演示数据后，页面直接呈现系统当前累计运行情况。
+        </p>
+      </div>
+      <div class="statistics-page__heading-actions">
+        <span class="status-pill status-pill--success">数据源：实时累计</span>
+        <el-button type="primary" plain @click="loadAllData">
+          <el-icon><RefreshRight /></el-icon>
+          刷新数据
+        </el-button>
+      </div>
+    </section>
 
-        <!-- 报修统计 -->
-        <el-tab-pane label="报修统计" name="repair">
-          <div class="tab-content">
-            <el-row :gutter="20">
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>报修类型分布</span>
-                  </template>
-                  <PieChart 
-                    title="" 
-                    :data="repairStats.typeData" 
-                  />
-                </el-card>
-              </el-col>
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>报修状态统计</span>
-                  </template>
-                  <PieChart 
-                    title="" 
-                    :data="repairStats.statusData" 
-                  />
-                </el-card>
-              </el-col>
-            </el-row>
-            <el-row :gutter="20" style="margin-top: 20px;">
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>月度报修数量趋势</span>
-                  </template>
-                  <LineChart 
-                    title="" 
-                    :xData="repairStats.months" 
-                    :seriesData="repairStats.monthlyCount" 
-                    color="#E6A23C"
-                  />
-                </el-card>
-              </el-col>
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>各楼栋报修数量</span>
-                  </template>
-                  <BarChart 
-                    title="" 
-                    :xData="repairStats.buildingNames" 
-                    :seriesData="repairStats.buildingCount" 
-                    color="#F56C6C"
-                  />
-                </el-card>
-              </el-col>
-            </el-row>
-          </div>
-        </el-tab-pane>
+    <section class="metric-grid">
+      <article
+        v-for="metric in heroMetrics"
+        :key="metric.label"
+        class="metric-card"
+      >
+        <div class="statistics-page__metric-top">
+          <span class="metric-card__eyebrow">{{ metric.label }}</span>
+          <span class="statistics-page__metric-icon" :class="metric.tone">
+            <el-icon><component :is="metric.icon" /></el-icon>
+          </span>
+        </div>
+        <div class="metric-card__value">{{ metric.value }}</div>
+        <p class="metric-card__hint">{{ metric.hint }}</p>
+      </article>
+    </section>
 
-        <!-- 费用统计 -->
-        <el-tab-pane label="费用统计" name="fee">
-          <div class="tab-content">
-            <el-row :gutter="20">
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>费用类型分布</span>
-                  </template>
-                  <PieChart 
-                    title="" 
-                    :data="feeStats.typeData" 
-                  />
-                </el-card>
-              </el-col>
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>缴费状态统计</span>
-                  </template>
-                  <PieChart 
-                    title="" 
-                    :data="feeStats.statusData" 
-                  />
-                </el-card>
-              </el-col>
-            </el-row>
-            <el-row :gutter="20" style="margin-top: 20px;">
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>月度收费金额趋势</span>
-                  </template>
-                  <LineChart 
-                    title="" 
-                    :xData="feeStats.months" 
-                    :seriesData="feeStats.monthlyAmount" 
-                    color="#409EFF"
-                  />
-                </el-card>
-              </el-col>
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>月度收缴率趋势</span>
-                  </template>
-                  <LineChart 
-                    title="" 
-                    :xData="feeStats.months" 
-                    :seriesData="feeStats.collectionRates" 
-                    color="#67C23A"
-                  />
-                </el-card>
-              </el-col>
-            </el-row>
+    <section class="statistics-page__focus-grid">
+      <article
+        v-for="card in focusCards"
+        :key="card.title"
+        class="soft-card statistics-page__focus-card"
+      >
+        <div class="soft-card__header">
+          <div>
+            <div class="soft-card__title">{{ card.title }}</div>
+            <div class="soft-card__caption">{{ card.caption }}</div>
           </div>
-        </el-tab-pane>
+          <span class="status-pill" :class="card.tone">{{ card.tag }}</span>
+        </div>
+        <p class="statistics-page__focus-text">{{ card.description }}</p>
+      </article>
+    </section>
 
-        <!-- 投诉统计 -->
-        <el-tab-pane label="投诉统计" name="complaint">
-          <div class="tab-content">
-            <el-row :gutter="20">
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>投诉类型分布</span>
-                  </template>
-                  <PieChart 
-                    title="" 
-                    :data="complaintStats.typeData" 
-                  />
-                </el-card>
-              </el-col>
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>投诉处理状态</span>
-                  </template>
-                  <PieChart 
-                    title="" 
-                    :data="complaintStats.statusData" 
-                  />
-                </el-card>
-              </el-col>
-            </el-row>
-            <el-row :gutter="20" style="margin-top: 20px;">
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>月度投诉数量趋势</span>
-                  </template>
-                  <LineChart 
-                    title="" 
-                    :xData="complaintStats.months" 
-                    :seriesData="complaintStats.monthlyCount" 
-                    color="#F56C6C"
-                  />
-                </el-card>
-              </el-col>
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>月度满意度趋势</span>
-                  </template>
-                  <LineChart 
-                    title="" 
-                    :xData="complaintStats.months" 
-                    :seriesData="complaintStats.satisfactionRates" 
-                    color="#E6A23C"
-                  />
-                </el-card>
-              </el-col>
-            </el-row>
-          </div>
-        </el-tab-pane>
+    <el-tabs v-model="activeTab" class="statistics-page__tabs" @tab-change="handleTabChange">
+      <el-tab-pane label="总体概览" name="overview">
+        <div class="statistics-page__panel-grid">
+          <article class="soft-card statistics-page__panel">
+            <div class="soft-card__header">
+              <div>
+                <div class="soft-card__title">入住与楼宇概况</div>
+                <div class="soft-card__caption">基于当前房屋台账的入住状态统计</div>
+              </div>
+              <span class="status-pill status-pill--primary">{{ formatPercent(occupancyRate) }}</span>
+            </div>
+            <div class="statistics-page__summary-grid">
+              <div class="statistics-page__summary-item">
+                <span>楼栋总数</span>
+                <strong>{{ dashboard.buildingCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>房屋总量</span>
+                <strong>{{ dashboard.houseCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>已入住</span>
+                <strong>{{ dashboard.occupiedHouseCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>待入住</span>
+                <strong>{{ vacancyCount }}</strong>
+              </div>
+            </div>
+            <div class="statistics-page__progress-block">
+              <div class="statistics-page__progress-head">
+                <span>入住率</span>
+                <strong>{{ formatPercent(occupancyRate) }}</strong>
+              </div>
+              <el-progress
+                :percentage="toProgress(occupancyRate)"
+                :stroke-width="12"
+                color="#1d7a8c"
+              />
+            </div>
+            <div class="statistics-page__chart-grid">
+              <PieChart title="" :data="occupancyPieData" />
+              <BarChart title="" :xData="occupancyBarLabels" :seriesData="occupancyBarSeries" color="#1d7a8c" />
+            </div>
+          </article>
 
-        <!-- 车位统计 -->
-        <el-tab-pane label="车位统计" name="parking">
-          <div class="tab-content">
-            <el-row :gutter="20">
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>车位状态分布</span>
-                  </template>
-                  <PieChart 
-                    title="" 
-                    :data="parkingStats.statusData" 
-                  />
-                </el-card>
-              </el-col>
-              <el-col :xs="24" :md="12">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>车位类型分布</span>
-                  </template>
-                  <PieChart 
-                    title="" 
-                    :data="parkingStats.typeData" 
-                  />
-                </el-card>
-              </el-col>
-            </el-row>
-            <el-row :gutter="20" style="margin-top: 20px;">
-              <el-col :span="24">
-                <el-card shadow="hover" class="chart-card">
-                  <template #header>
-                    <span>各区域车位使用情况</span>
-                  </template>
-                  <BarChart 
-                    title="" 
-                    :xData="parkingStats.areaNames" 
-                    :seriesData="parkingStats.areaUsed" 
-                    color="#67C23A"
-                  />
-                </el-card>
-              </el-col>
-            </el-row>
-          </div>
-        </el-tab-pane>
-      </el-tabs>
-    </el-card>
+          <article class="soft-card statistics-page__panel">
+            <div class="soft-card__header">
+              <div>
+                <div class="soft-card__title">服务工单总览</div>
+                <div class="soft-card__caption">报修与投诉的存量压力和办结进度</div>
+              </div>
+              <span class="status-pill status-pill--warning">工单协同</span>
+            </div>
+            <div class="statistics-page__dual-metrics">
+              <div class="statistics-page__dual-metric">
+                <span>待处理报修</span>
+                <strong>{{ repairStats.pendingCount || 0 }}</strong>
+                <small>完成率 {{ formatPercent(repairCompletionRate) }}</small>
+              </div>
+              <div class="statistics-page__dual-metric">
+                <span>待处理投诉</span>
+                <strong>{{ complaintStats.pendingCount || 0 }}</strong>
+                <small>办结率 {{ formatPercent(complaintCompletionRate) }}</small>
+              </div>
+            </div>
+            <div class="statistics-page__chart-grid">
+              <BarChart
+                title=""
+                :xData="serviceBoardLabels"
+                :seriesData="serviceBoardSeries"
+                color="#e0a458"
+              />
+              <PieChart title="" :data="serviceBoardPieData" />
+            </div>
+          </article>
+
+          <article class="soft-card statistics-page__panel">
+            <div class="soft-card__header">
+              <div>
+                <div class="soft-card__title">收费执行概况</div>
+                <div class="soft-card__caption">按账单累计金额拆分收缴情况</div>
+              </div>
+              <span class="status-pill status-pill--success">{{ formatPercent(feeCollectionRate) }}</span>
+            </div>
+            <div class="statistics-page__summary-grid">
+              <div class="statistics-page__summary-item">
+                <span>账单总数</span>
+                <strong>{{ feeStats.totalCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>已缴账单</span>
+                <strong>{{ feeStats.paidCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>应收总额</span>
+                <strong>{{ formatMoney(feeStats.totalAmount) }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>未缴金额</span>
+                <strong>{{ formatMoney(feeStats.unpaidAmount) }}</strong>
+              </div>
+            </div>
+            <div class="statistics-page__progress-block">
+              <div class="statistics-page__progress-head">
+                <span>收缴率</span>
+                <strong>{{ formatPercent(feeCollectionRate) }}</strong>
+              </div>
+              <el-progress
+                :percentage="toProgress(feeCollectionRate)"
+                :stroke-width="12"
+                color="#5e936c"
+              />
+            </div>
+            <BarChart title="" :xData="feeBarLabels" :seriesData="feeBarSeries" color="#5e936c" />
+          </article>
+
+          <article class="soft-card statistics-page__panel">
+            <div class="soft-card__header">
+              <div>
+                <div class="soft-card__title">车位利用情况</div>
+                <div class="soft-card__caption">车位状态与各区域使用量对比</div>
+              </div>
+              <span class="status-pill status-pill--primary">{{ formatPercent(parkingUsageRate) }}</span>
+            </div>
+            <div class="statistics-page__summary-grid">
+              <div class="statistics-page__summary-item">
+                <span>车位总量</span>
+                <strong>{{ parkingStats.totalCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>空闲车位</span>
+                <strong>{{ parkingStats.freeCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>出租</span>
+                <strong>{{ parkingStats.rentedCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>售出</span>
+                <strong>{{ parkingStats.soldCount || 0 }}</strong>
+              </div>
+            </div>
+            <div class="statistics-page__chart-grid">
+              <PieChart title="" :data="parkingStats.statusData || []" />
+              <BarChart
+                title=""
+                :xData="parkingStats.areaNames || []"
+                :seriesData="parkingStats.areaUsed || []"
+                color="#466365"
+              />
+            </div>
+          </article>
+        </div>
+      </el-tab-pane>
+
+      <el-tab-pane label="服务工单" name="service">
+        <div class="statistics-page__panel-grid statistics-page__panel-grid--service">
+          <article class="soft-card statistics-page__panel">
+            <div class="soft-card__header">
+              <div>
+                <div class="soft-card__title">报修分析</div>
+                <div class="soft-card__caption">按类型和状态观察报修处理结构</div>
+              </div>
+              <span class="status-pill status-pill--warning">待处理 {{ repairStats.pendingCount || 0 }}</span>
+            </div>
+            <div class="statistics-page__summary-grid">
+              <div class="statistics-page__summary-item">
+                <span>报修总量</span>
+                <strong>{{ repairStats.totalCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>处理中</span>
+                <strong>{{ repairStats.processingCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>已完成</span>
+                <strong>{{ repairStats.completedCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>已取消</span>
+                <strong>{{ repairCancelledCount }}</strong>
+              </div>
+            </div>
+            <div class="statistics-page__chart-grid">
+              <PieChart title="" :data="repairTypeData" />
+              <BarChart
+                title=""
+                :xData="repairStatusLabels"
+                :seriesData="repairStatusSeries"
+                color="#d8843d"
+              />
+            </div>
+          </article>
+
+          <article class="soft-card statistics-page__panel">
+            <div class="soft-card__header">
+              <div>
+                <div class="soft-card__title">投诉分析</div>
+                <div class="soft-card__caption">跟踪投诉分类和处理阶段结构</div>
+              </div>
+              <span class="status-pill status-pill--danger">待处理 {{ complaintStats.pendingCount || 0 }}</span>
+            </div>
+            <div class="statistics-page__summary-grid">
+              <div class="statistics-page__summary-item">
+                <span>投诉总量</span>
+                <strong>{{ complaintStats.totalCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>处理中</span>
+                <strong>{{ complaintStats.processingCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>已办结</span>
+                <strong>{{ complaintStats.completedCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>办结率</span>
+                <strong>{{ formatPercent(complaintCompletionRate) }}</strong>
+              </div>
+            </div>
+            <div class="statistics-page__chart-grid">
+              <PieChart title="" :data="complaintTypeData" />
+              <BarChart
+                title=""
+                :xData="complaintStatusLabels"
+                :seriesData="complaintStatusSeries"
+                color="#b85c61"
+              />
+            </div>
+          </article>
+        </div>
+      </el-tab-pane>
+
+      <el-tab-pane label="资产与收费" name="assets">
+        <div class="statistics-page__panel-grid">
+          <article class="soft-card statistics-page__panel">
+            <div class="soft-card__header">
+              <div>
+                <div class="soft-card__title">收费金额拆分</div>
+                <div class="soft-card__caption">观察应收、已缴、未缴金额结构</div>
+              </div>
+              <span class="status-pill status-pill--success">本月实收 {{ formatMoney(dashboard.monthlyFeeAmount) }}</span>
+            </div>
+            <BarChart title="" :xData="feeBarLabels" :seriesData="feeBarSeries" color="#5e936c" />
+          </article>
+
+          <article class="soft-card statistics-page__panel">
+            <div class="soft-card__header">
+              <div>
+                <div class="soft-card__title">车位状态分布</div>
+                <div class="soft-card__caption">空闲、出租、售出状态对比</div>
+              </div>
+              <span class="status-pill status-pill--primary">利用率 {{ formatPercent(parkingUsageRate) }}</span>
+            </div>
+            <div class="statistics-page__chart-grid">
+              <PieChart title="" :data="parkingStats.statusData || []" />
+              <PieChart title="" :data="parkingStats.typeData || []" />
+            </div>
+          </article>
+
+          <article class="soft-card statistics-page__panel">
+            <div class="soft-card__header">
+              <div>
+                <div class="soft-card__title">区域车位使用量</div>
+                <div class="soft-card__caption">用于对比各区域车位占用情况</div>
+              </div>
+              <span class="status-pill status-pill--warning">区域分布</span>
+            </div>
+            <BarChart
+              title=""
+              :xData="parkingStats.areaNames || []"
+              :seriesData="parkingStats.areaUsed || []"
+              color="#466365"
+            />
+          </article>
+
+          <article class="soft-card statistics-page__panel">
+            <div class="soft-card__header">
+              <div>
+                <div class="soft-card__title">入住结构快照</div>
+                <div class="soft-card__caption">聚焦楼栋总量、房屋总量与当前入住压力</div>
+              </div>
+              <span class="status-pill status-pill--primary">空置 {{ vacancyCount }} 套</span>
+            </div>
+            <div class="statistics-page__summary-grid">
+              <div class="statistics-page__summary-item">
+                <span>楼栋总数</span>
+                <strong>{{ dashboard.buildingCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>房屋总量</span>
+                <strong>{{ dashboard.houseCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>已入住</span>
+                <strong>{{ dashboard.occupiedHouseCount || 0 }}</strong>
+              </div>
+              <div class="statistics-page__summary-item">
+                <span>今日访客</span>
+                <strong>{{ dashboard.todayVisitorCount || 0 }}</strong>
+              </div>
+            </div>
+            <PieChart title="" :data="occupancyPieData" />
+          </article>
+        </div>
+      </el-tab-pane>
+    </el-tabs>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from 'vue'
-import { getRepairStats, getFeeStats, getComplaintStats, getParkingStats } from '@/api/statistics'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import {
+  ChatLineSquare,
+  Coin,
+  DataAnalysis,
+  House,
+  RefreshRight,
+  SetUp,
+  Van
+} from '@element-plus/icons-vue'
+import {
+  getComplaintStats,
+  getDashboard,
+  getFeeStats,
+  getParkingStats,
+  getRepairStats
+} from '@/api/statistics'
 import BarChart from '@/components/Charts/BarChart.vue'
 import PieChart from '@/components/Charts/PieChart.vue'
-import LineChart from '@/components/Charts/LineChart.vue'
 
-const activeTab = ref('occupancy')
+const activeTab = ref('overview')
+const loading = ref(false)
 
-// 入住统计数据
-const occupancyStats = reactive({
-  buildingNames: ['1号楼', '2号楼', '3号楼', '4号楼', '5号楼'],
-  occupancyRates: [85, 92, 78, 88, 95],
-  statusData: [
-    { name: '已入住', value: 320 },
-    { name: '空置', value: 45 },
-    { name: '已出租', value: 35 }
-  ],
-  months: ['1月', '2月', '3月', '4月', '5月', '6月'],
-  monthlyRates: [82, 84, 85, 87, 88, 90]
+const dashboard = reactive({
+  buildingCount: 0,
+  houseCount: 0,
+  occupiedHouseCount: 0,
+  parkingCount: 0,
+  pendingRepairCount: 0,
+  pendingComplaintCount: 0,
+  todayVisitorCount: 0,
+  monthlyFeeAmount: 0
 })
 
-// 报修统计数据
 const repairStats = reactive({
-  typeData: [
-    { name: '水电', value: 35 },
-    { name: '门窗', value: 25 },
-    { name: '墙面', value: 15 },
-    { name: '电梯', value: 10 },
-    { name: '公共设施', value: 10 },
-    { name: '其他', value: 5 }
-  ],
-  statusData: [
-    { name: '待处理', value: 12 },
-    { name: '处理中', value: 8 },
-    { name: '已完成', value: 156 }
-  ],
-  months: ['1月', '2月', '3月', '4月', '5月', '6月'],
-  monthlyCount: [28, 32, 25, 30, 35, 26],
-  buildingNames: ['1号楼', '2号楼', '3号楼', '4号楼', '5号楼'],
-  buildingCount: [42, 38, 52, 35, 45]
+  countByType: {},
+  countByStatus: {},
+  totalCount: 0,
+  pendingCount: 0,
+  processingCount: 0,
+  completedCount: 0
 })
 
-// 费用统计数据
 const feeStats = reactive({
-  typeData: [
-    { name: '物业费', value: 450000 },
-    { name: '水费', value: 85000 },
-    { name: '电费', value: 125000 },
-    { name: '停车费', value: 65000 },
-    { name: '其他', value: 25000 }
-  ],
-  statusData: [
-    { name: '已缴费', value: 680 },
-    { name: '未缴费', value: 45 },
-    { name: '已逾期', value: 18 }
-  ],
-  months: ['1月', '2月', '3月', '4月', '5月', '6月'],
-  monthlyAmount: [85000, 92000, 88000, 95000, 91000, 98000],
-  collectionRates: [92, 94, 91, 95, 93, 96]
+  totalAmount: 0,
+  paidAmount: 0,
+  unpaidAmount: 0,
+  totalCount: 0,
+  paidCount: 0,
+  unpaidCount: 0
 })
 
-// 投诉统计数据
 const complaintStats = reactive({
-  typeData: [
-    { name: '噪音扰民', value: 25 },
-    { name: '环境卫生', value: 30 },
-    { name: '设施损坏', value: 20 },
-    { name: '服务态度', value: 15 },
-    { name: '其他', value: 10 }
-  ],
-  statusData: [
-    { name: '待处理', value: 5 },
-    { name: '处理中', value: 3 },
-    { name: '已解决', value: 82 }
-  ],
-  months: ['1月', '2月', '3月', '4月', '5月', '6月'],
-  monthlyCount: [12, 15, 10, 18, 14, 11],
-  satisfactionRates: [78, 82, 85, 80, 88, 92]
+  countByType: {},
+  countByStatus: {},
+  totalCount: 0,
+  pendingCount: 0,
+  processingCount: 0,
+  completedCount: 0
 })
 
-// 车位统计数据
 const parkingStats = reactive({
-  statusData: [
-    { name: '空闲', value: 50 },
-    { name: '已出租', value: 30 },
-    { name: '已出售', value: 20 }
-  ],
-  typeData: [
-    { name: '地面', value: 40 },
-    { name: '地下', value: 60 }
-  ],
-  areaNames: ['A区', 'B区', 'C区'],
-  areaTotal: [40, 35, 25],
-  areaUsed: [30, 28, 18]
+  totalCount: 0,
+  statusData: [],
+  typeData: [],
+  areaNames: [],
+  areaTotal: [],
+  areaUsed: [],
+  freeCount: 0,
+  rentedCount: 0,
+  soldCount: 0,
+  usageRate: 0
 })
 
-// 获取报修统计数据
-const fetchRepairStats = async () => {
-  try {
-    const res = await getRepairStats()
-    if (res.data) {
-      if (res.data.typeData) repairStats.typeData = res.data.typeData
-      if (res.data.statusData) repairStats.statusData = res.data.statusData
-      if (res.data.months) repairStats.months = res.data.months
-      if (res.data.monthlyCount) repairStats.monthlyCount = res.data.monthlyCount
-      if (res.data.buildingNames) repairStats.buildingNames = res.data.buildingNames
-      if (res.data.buildingCount) repairStats.buildingCount = res.data.buildingCount
-    }
-  } catch (error) {
-    console.error('获取报修统计数据失败，使用模拟数据:', error)
-  }
+const repairTypeNameMap = {
+  1: '水电',
+  2: '门窗',
+  3: '墙面',
+  4: '电梯',
+  5: '公共设施',
+  6: '其他'
 }
 
-// 获取费用统计数据
-const fetchFeeStats = async () => {
-  try {
-    const res = await getFeeStats()
-    if (res.data) {
-      if (res.data.typeData) feeStats.typeData = res.data.typeData
-      if (res.data.statusData) feeStats.statusData = res.data.statusData
-      if (res.data.months) feeStats.months = res.data.months
-      if (res.data.monthlyAmount) feeStats.monthlyAmount = res.data.monthlyAmount
-      if (res.data.collectionRates) feeStats.collectionRates = res.data.collectionRates
-    }
-  } catch (error) {
-    console.error('获取费用统计数据失败，使用模拟数据:', error)
-  }
+const repairStatusNameMap = {
+  0: '待处理',
+  1: '处理中',
+  2: '已完成',
+  3: '已取消'
 }
 
-// 获取投诉统计数据
-const fetchComplaintStats = async () => {
-  try {
-    const res = await getComplaintStats()
-    if (res.data) {
-      if (res.data.typeData) complaintStats.typeData = res.data.typeData
-      if (res.data.statusData) complaintStats.statusData = res.data.statusData
-      if (res.data.months) complaintStats.months = res.data.months
-      if (res.data.monthlyCount) complaintStats.monthlyCount = res.data.monthlyCount
-      if (res.data.satisfactionRates) complaintStats.satisfactionRates = res.data.satisfactionRates
-    }
-  } catch (error) {
-    console.error('获取投诉统计数据失败，使用模拟数据:', error)
-  }
+const complaintTypeNameMap = {
+  1: '噪音扰民',
+  2: '环境卫生',
+  3: '设施损坏',
+  4: '服务态度',
+  5: '其他'
 }
 
-// 获取车位统计数据
-const fetchParkingStats = async () => {
-  try {
-    const res = await getParkingStats()
-    if (res.data) {
-      if (res.data.statusData) parkingStats.statusData = res.data.statusData
-      if (res.data.typeData) parkingStats.typeData = res.data.typeData
-      if (res.data.areaNames) parkingStats.areaNames = res.data.areaNames
-      if (res.data.areaTotal) parkingStats.areaTotal = res.data.areaTotal
-      if (res.data.areaUsed) parkingStats.areaUsed = res.data.areaUsed
-    }
-  } catch (error) {
-    console.error('获取车位统计数据失败，使用模拟数据:', error)
-  }
+const complaintStatusNameMap = {
+  0: '待处理',
+  1: '处理中',
+  2: '已办结'
 }
 
-// Tab切换处理
-const handleTabChange = (tabName) => {
-  switch (tabName) {
-    case 'repair':
-      fetchRepairStats()
-      break
-    case 'fee':
-      fetchFeeStats()
-      break
-    case 'complaint':
-      fetchComplaintStats()
-      break
-    case 'parking':
-      fetchParkingStats()
-      break
+const vacancyCount = computed(() => Math.max((dashboard.houseCount || 0) - (dashboard.occupiedHouseCount || 0), 0))
+const occupancyRate = computed(() => {
+  if (!dashboard.houseCount) return 0
+  return (dashboard.occupiedHouseCount / dashboard.houseCount) * 100
+})
+const feeCollectionRate = computed(() => {
+  if (!Number(feeStats.totalAmount || 0)) return 0
+  return (Number(feeStats.paidAmount || 0) / Number(feeStats.totalAmount || 0)) * 100
+})
+const repairCompletionRate = computed(() => {
+  if (!repairStats.totalCount) return 0
+  return (repairStats.completedCount / repairStats.totalCount) * 100
+})
+const complaintCompletionRate = computed(() => {
+  if (!complaintStats.totalCount) return 0
+  return (complaintStats.completedCount / complaintStats.totalCount) * 100
+})
+const parkingUsageRate = computed(() => Number(parkingStats.usageRate || 0))
+const repairCancelledCount = computed(() => Number(repairStats.countByStatus?.[3] || 0))
+
+const occupancyPieData = computed(() => [
+  { name: '已入住', value: Number(dashboard.occupiedHouseCount || 0) },
+  { name: '待入住', value: vacancyCount.value }
+])
+
+const occupancyBarLabels = ['已入住', '待入住']
+const occupancyBarSeries = computed(() => [
+  Number(dashboard.occupiedHouseCount || 0),
+  Number(vacancyCount.value || 0)
+])
+
+const repairTypeData = computed(() => convertMapToPie(repairStats.countByType, repairTypeNameMap))
+const complaintTypeData = computed(() => convertMapToPie(complaintStats.countByType, complaintTypeNameMap))
+
+const repairStatusBoard = computed(() => convertMapToBar(repairStats.countByStatus, repairStatusNameMap))
+const complaintStatusBoard = computed(() => convertMapToBar(complaintStats.countByStatus, complaintStatusNameMap))
+
+const repairStatusLabels = computed(() => repairStatusBoard.value.labels)
+const repairStatusSeries = computed(() => repairStatusBoard.value.values)
+const complaintStatusLabels = computed(() => complaintStatusBoard.value.labels)
+const complaintStatusSeries = computed(() => complaintStatusBoard.value.values)
+
+const feeBarLabels = ['应收总额', '已缴金额', '未缴金额']
+const feeBarSeries = computed(() => [
+  Number(feeStats.totalAmount || 0),
+  Number(feeStats.paidAmount || 0),
+  Number(feeStats.unpaidAmount || 0)
+])
+
+const serviceBoardLabels = ['待处理报修', '处理中报修', '待处理投诉', '处理中投诉']
+const serviceBoardSeries = computed(() => [
+  Number(repairStats.pendingCount || 0),
+  Number(repairStats.processingCount || 0),
+  Number(complaintStats.pendingCount || 0),
+  Number(complaintStats.processingCount || 0)
+])
+
+const serviceBoardPieData = computed(() => [
+  { name: '已完成报修', value: Number(repairStats.completedCount || 0) },
+  { name: '待处理报修', value: Number(repairStats.pendingCount || 0) },
+  { name: '已办结投诉', value: Number(complaintStats.completedCount || 0) },
+  { name: '待处理投诉', value: Number(complaintStats.pendingCount || 0) }
+])
+
+const heroMetrics = computed(() => [
+  {
+    label: '入住率',
+    value: formatPercent(occupancyRate.value),
+    hint: `已入住 ${dashboard.occupiedHouseCount || 0} 套，空置 ${vacancyCount.value} 套`,
+    icon: House,
+    tone: 'tone-primary'
+  },
+  {
+    label: '待处理报修',
+    value: `${repairStats.pendingCount || 0}`,
+    hint: `报修总量 ${repairStats.totalCount || 0}，完成率 ${formatPercent(repairCompletionRate.value)}`,
+    icon: SetUp,
+    tone: 'tone-warning'
+  },
+  {
+    label: '待处理投诉',
+    value: `${complaintStats.pendingCount || 0}`,
+    hint: `投诉总量 ${complaintStats.totalCount || 0}，办结率 ${formatPercent(complaintCompletionRate.value)}`,
+    icon: ChatLineSquare,
+    tone: 'tone-danger'
+  },
+  {
+    label: '收费收缴率',
+    value: formatPercent(feeCollectionRate.value),
+    hint: `累计已缴 ${formatMoney(feeStats.paidAmount)}，未缴 ${formatMoney(feeStats.unpaidAmount)}`,
+    icon: Coin,
+    tone: 'tone-success'
+  },
+  {
+    label: '车位利用率',
+    value: formatPercent(parkingUsageRate.value),
+    hint: `总量 ${parkingStats.totalCount || 0}，空闲 ${parkingStats.freeCount || 0}`,
+    icon: Van,
+    tone: 'tone-accent'
+  },
+  {
+    label: '今日访客',
+    value: `${dashboard.todayVisitorCount || 0}`,
+    hint: `本月实收 ${formatMoney(dashboard.monthlyFeeAmount)}，支撑日常运营决策`,
+    icon: DataAnalysis,
+    tone: 'tone-primary'
   }
-  // 切换tab后触发resize，确保ECharts图表正确计算容器尺寸
-  nextTick(() => {
-    window.dispatchEvent(new Event('resize'))
+])
+
+const focusCards = computed(() => [
+  {
+    title: '资产运行',
+    caption: '关注入住率和空置房屋压力',
+    description: `当前共管理 ${dashboard.buildingCount || 0} 栋楼宇、${dashboard.houseCount || 0} 套房屋，入住率达到 ${formatPercent(occupancyRate.value)}。`,
+    tag: '楼宇概况',
+    tone: 'status-pill--primary'
+  },
+  {
+    title: '服务工单',
+    caption: '观察报修与投诉的协同处理节奏',
+    description: `当前待处理报修 ${repairStats.pendingCount || 0} 单、待处理投诉 ${complaintStats.pendingCount || 0} 单，适合在班次排班和资源分派中优先关注。`,
+    tag: '处理压力',
+    tone: 'status-pill--warning'
+  },
+  {
+    title: '收费回款',
+    caption: '聚焦账单累计执行情况',
+    description: `收费收缴率为 ${formatPercent(feeCollectionRate.value)}，未缴金额 ${formatMoney(feeStats.unpaidAmount)}，可作为催缴与回款推进依据。`,
+    tag: '资金关注',
+    tone: 'status-pill--success'
+  }
+])
+
+const formatMoney = (value) => {
+  return Number(value || 0).toLocaleString('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
   })
 }
 
+const formatPercent = (value) => `${Number(value || 0).toFixed(1)}%`
+
+const toProgress = (value) => {
+  const number = Number(value || 0)
+  return Math.min(100, Math.max(0, Number(number.toFixed(1))))
+}
+
+const convertMapToPie = (source, nameMap = {}) => {
+  if (!source) return []
+  return Object.keys(source).map((key) => ({
+    name: nameMap[key] || nameMap[Number(key)] || String(key),
+    value: Number(source[key] || 0)
+  }))
+}
+
+const convertMapToBar = (source, nameMap = {}) => {
+  if (!source) return { labels: [], values: [] }
+  const keys = Object.keys(source)
+  return {
+    labels: keys.map((key) => nameMap[key] || nameMap[Number(key)] || String(key)),
+    values: keys.map((key) => Number(source[key] || 0))
+  }
+}
+
+const loadDashboard = async () => {
+  const res = await getDashboard()
+  Object.assign(dashboard, res.data || {})
+}
+
+const loadRepairStats = async () => {
+  const res = await getRepairStats()
+  Object.assign(repairStats, res.data || {})
+}
+
+const loadFeeStats = async () => {
+  const res = await getFeeStats()
+  Object.assign(feeStats, res.data || {})
+}
+
+const loadComplaintStats = async () => {
+  const res = await getComplaintStats()
+  Object.assign(complaintStats, res.data || {})
+}
+
+const loadParkingStats = async () => {
+  const res = await getParkingStats()
+  Object.assign(parkingStats, res.data || {})
+}
+
+const loadAllData = async () => {
+  loading.value = true
+  try {
+    await Promise.allSettled([
+      loadDashboard(),
+      loadRepairStats(),
+      loadFeeStats(),
+      loadComplaintStats(),
+      loadParkingStats()
+    ])
+    await nextTick()
+    window.dispatchEvent(new Event('resize'))
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleTabChange = async () => {
+  await nextTick()
+  window.dispatchEvent(new Event('resize'))
+}
+
 onMounted(() => {
-  // 初始加载入住统计不需要API调用，使用模拟数据
-  // 其他标签页在切换时加载数据
+  loadAllData()
 })
 </script>
 
 <style scoped>
-.statistics-container {
-  padding: 20px;
+.statistics-page {
+  gap: 22px;
 }
 
-.tab-content {
-  padding: 20px 0;
-}
-
-.chart-card {
-  margin-bottom: 20px;
-  height: 100%;
-}
-
-.chart-card :deep(.el-card__header) {
-  padding: 15px 20px;
-  font-size: 15px;
-  font-weight: 500;
-  color: #303133;
-  border-bottom: 1px solid #ebeef5;
-}
-
-.chart-card :deep(.el-card__body) {
-  padding: 20px;
-}
-
-/* 确保同一行内的el-col等高 */
-.tab-content :deep(.el-row) {
+.statistics-page__heading-actions {
   display: flex;
+  gap: 12px;
   flex-wrap: wrap;
+  align-items: center;
 }
 
-.tab-content :deep(.el-row > .el-col) {
+.statistics-page__metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.statistics-page__metric-icon {
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  font-size: 18px;
+  color: #fff;
+}
+
+.statistics-page__focus-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.statistics-page__focus-card {
+  padding: 20px;
+}
+
+.statistics-page__focus-text {
+  margin: 0;
+  color: var(--ink-700);
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+.statistics-page__tabs {
+  padding: 8px 0 0;
+}
+
+.statistics-page__tabs :deep(.el-tabs__header) {
+  margin-bottom: 18px;
+}
+
+.statistics-page__tabs :deep(.el-tabs__item) {
+  font-size: 15px;
+  padding: 0 24px;
+}
+
+.statistics-page__tabs :deep(.el-tabs__item.is-active) {
+  font-weight: 700;
+}
+
+.statistics-page__panel-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.statistics-page__panel-grid--service {
+  align-items: stretch;
+}
+
+.statistics-page__panel {
+  padding: 22px;
+}
+
+.statistics-page__summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.statistics-page__summary-item {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface-muted);
   display: flex;
   flex-direction: column;
+  gap: 8px;
 }
 
-.tab-content :deep(.el-row > .el-col > .chart-card) {
-  flex: 1;
+.statistics-page__summary-item span {
+  font-size: 12px;
+  color: var(--ink-500);
 }
 
-:deep(.el-tabs__header) {
-  margin-bottom: 0;
+.statistics-page__summary-item strong {
+  font-size: 20px;
+  color: var(--ink-900);
 }
 
-:deep(.el-tabs__nav-wrap::after) {
-  height: 1px;
+.statistics-page__progress-block {
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(246, 249, 251, 0.9), rgba(240, 244, 248, 0.92));
 }
 
-:deep(.el-tabs__item) {
-  font-size: 15px;
-  padding: 0 30px;
+.statistics-page__progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  color: var(--ink-700);
 }
 
-:deep(.el-tabs__item.is-active) {
-  font-weight: 600;
+.statistics-page__progress-head strong {
+  font-size: 18px;
+  color: var(--ink-900);
+}
+
+.statistics-page__chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.statistics-page__dual-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.statistics-page__dual-metric {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--surface-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.statistics-page__dual-metric span {
+  font-size: 13px;
+  color: var(--ink-500);
+}
+
+.statistics-page__dual-metric strong {
+  font-size: 24px;
+  color: var(--ink-900);
+}
+
+.statistics-page__dual-metric small {
+  font-size: 12px;
+  color: var(--ink-500);
+}
+
+.tone-primary {
+  background: linear-gradient(135deg, #1d7a8c, #2f95a4);
+}
+
+.tone-warning {
+  background: linear-gradient(135deg, #d88c2d, #e0a458);
+}
+
+.tone-danger {
+  background: linear-gradient(135deg, #b85c61, #cb7b7f);
+}
+
+.tone-success {
+  background: linear-gradient(135deg, #5e936c, #7aac7e);
+}
+
+.tone-accent {
+  background: linear-gradient(135deg, #466365, #618486);
+}
+
+:deep(.chart-container) {
+  height: 320px;
+}
+
+@media (max-width: 1200px) {
+  .statistics-page__focus-grid,
+  .statistics-page__panel-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .statistics-page__heading-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .statistics-page__summary-grid,
+  .statistics-page__chart-grid,
+  .statistics-page__dual-metrics {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

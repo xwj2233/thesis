@@ -1,8 +1,8 @@
 # Frontend Smoke Test Report
 
-- Test time: 2026/4/17 16:44:15
+- Test time: 2026/4/22 14:53:31
 - Base URL: http://127.0.0.1:8011
-- Pass count: 54
+- Pass count: 64
 - Fail count: 0
 
 | Role | Step | Result | Detail |
@@ -16,6 +16,8 @@
 | 管理员 | 页面操作-/house | PASS | page interactions completed |
 | 管理员 | 菜单-/notice | PASS | http://127.0.0.1:8011/notice |
 | 管理员 | 页面操作-/notice | PASS | page interactions completed |
+| 管理员 | 菜单-/message | PASS | http://127.0.0.1:8011/message |
+| 管理员 | 页面操作-/message | PASS | page interactions completed |
 | 管理员 | 菜单-/repair | PASS | http://127.0.0.1:8011/repair |
 | 管理员 | 页面操作-/repair | PASS | page interactions completed |
 | 管理员 | 菜单-/parking | PASS | http://127.0.0.1:8011/parking |
@@ -28,6 +30,8 @@
 | 管理员 | 页面操作-/complaint | PASS | page interactions completed |
 | 管理员 | 菜单-/statistics | PASS | http://127.0.0.1:8011/statistics |
 | 管理员 | 页面操作-/statistics | PASS | page interactions completed |
+| 管理员 | 菜单-/operations | PASS | http://127.0.0.1:8011/operations |
+| 管理员 | 页面操作-/operations | PASS | page interactions completed |
 | 管理员 | 退出登录 | PASS | logged out |
 | 物业人员 | 登录 | PASS | dashboard loaded |
 | 物业人员 | 菜单-/building | PASS | http://127.0.0.1:8011/building |
@@ -36,6 +40,8 @@
 | 物业人员 | 页面操作-/house | PASS | page interactions completed |
 | 物业人员 | 菜单-/notice | PASS | http://127.0.0.1:8011/notice |
 | 物业人员 | 页面操作-/notice | PASS | page interactions completed |
+| 物业人员 | 菜单-/message | PASS | http://127.0.0.1:8011/message |
+| 物业人员 | 页面操作-/message | PASS | page interactions completed |
 | 物业人员 | 菜单-/repair | PASS | http://127.0.0.1:8011/repair |
 | 物业人员 | 页面操作-/repair | PASS | page interactions completed |
 | 物业人员 | 菜单-/parking | PASS | http://127.0.0.1:8011/parking |
@@ -48,10 +54,14 @@
 | 物业人员 | 页面操作-/complaint | PASS | page interactions completed |
 | 物业人员 | 菜单-/statistics | PASS | http://127.0.0.1:8011/statistics |
 | 物业人员 | 页面操作-/statistics | PASS | page interactions completed |
+| 物业人员 | 菜单-/operations | PASS | http://127.0.0.1:8011/operations |
+| 物业人员 | 页面操作-/operations | PASS | page interactions completed |
 | 物业人员 | 退出登录 | PASS | logged out |
 | 业主 | 登录 | PASS | dashboard loaded |
 | 业主 | 菜单-/notice | PASS | http://127.0.0.1:8011/notice |
 | 业主 | 页面操作-/notice | PASS | page interactions completed |
+| 业主 | 菜单-/message | PASS | http://127.0.0.1:8011/message |
+| 业主 | 页面操作-/message | PASS | page interactions completed |
 | 业主 | 菜单-/repair | PASS | http://127.0.0.1:8011/repair |
 | 业主 | 页面操作-/repair | PASS | page interactions completed |
 | 业主 | 菜单-/visitor | PASS | http://127.0.0.1:8011/visitor |
